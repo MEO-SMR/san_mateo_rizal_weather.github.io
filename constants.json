@@ -28,15 +28,16 @@
     "ffwwsRainfallSheet": "https://docs.google.com/spreadsheets/d/1fm7Qq3_k23-JlPykfNbhQhOvrt209fs92fClxqExME8/gviz/tq?tqx=out%3Acsv&sheet=RainFall&range=A1%3AI2",
     "pagasaSynopsisProxy": "https://script.google.com/macros/s/AKfycbzq9RMWg6dTZMpv9QKctHpc3-bPa0uCslgcN0z36AvKoYKD67tx_lyctFuZJ0llWFsF/exec"
   },
-  "youtube": {
-    "channelId": null,
-    "latestVideoId": null,
-    "latestVideoTitle": null,
-    "latestVideoPublishedAt": null,
-    "streamsUrl": "https://www.youtube.com/@DOST_PAGASA/streams",
-    "videosUrl": "https://www.youtube.com/@DOST_PAGASA/videos",
-    "embedBase": "https://www.youtube.com/embed/"
-  },
+"youtube": {
+  "channelHandle": "@DOST_PAGASA",
+  "channelId": null,
+  "latestVideoId": null,
+  "latestVideoTitle": null,
+  "latestVideoPublishedAt": null,
+  "streamsUrl": "https://www.youtube.com/@DOST_PAGASA/streams",
+  "videosUrl": "https://www.youtube.com/@DOST_PAGASA/videos",
+  "embedBase": "https://www.youtube.com/embed/"
+}
   "external": {
     "pagasaDaily": "https://www.pagasa.dost.gov.ph/tropical-cyclone-advisory-iframe",
     "panahon": "https://www.panahon.gov.ph/",
