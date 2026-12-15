@@ -3446,15 +3446,33 @@ main > .card:first-child #actions-ai-note{
          ============================================================ -->
     <script>
       const APP_CONFIG = (() => {
-        const xhr = new XMLHttpRequest();
-        xhr.open("GET", `./constants.json?_=${Date.now()}`, false);
-        xhr.send(null);
+        // The project has used both constant.json and constants.json.
+        // Try the plural filename first for backward compatibility.
+        const candidates = ["./constants.json", "./constant.json"];
+        let lastError = null;
 
-        if (xhr.status !== 200) {
-          throw new Error("Failed to load application constants from constants.json");
+        for (const file of candidates) {
+          try {
+            const xhr = new XMLHttpRequest();
+            xhr.open("GET", `${file}?_=${Date.now()}`, false);
+            xhr.send(null);
+
+            if (xhr.status >= 200 && xhr.status < 300) {
+              const config = JSON.parse(xhr.responseText);
+              if (!config || typeof config !== "object") {
+                throw new Error("Configuration must be a JSON object.");
+              }
+              return config; // Keep nested config mutable for resolved YouTube IDs.
+            }
+            lastError = new Error(`HTTP ${xhr.status} while loading ${file}`);
+          } catch (error) {
+            lastError = error;
+          }
         }
 
-        return Object.freeze(JSON.parse(xhr.responseText));
+        throw new Error(
+          `Unable to load constant.json/constants.json: ${lastError?.message || "Unknown error"}`
+        );
       })();
 
       const DashboardCore = (() => {
@@ -3708,12 +3726,10 @@ main > .card:first-child #actions-ai-note{
         function embedProxyUrl() {
           const params = new URLSearchParams({
             action: "youtube_embed",
+            channelId: String(APP_CONFIG.youtube.channelId || ""),
+            channelHandle: String(APP_CONFIG.youtube.channelHandle || "@DOST_PAGASA"),
             _: String(Date.now())
           });
-          // Only append channelId if it has been dynamically populated (avoids sending "null")
-          if (APP_CONFIG.youtube.channelId) {
-            params.set("channelId", APP_CONFIG.youtube.channelId);
-          }
           return `${String(APP_CONFIG.api.youtubeProxy || "").trim()}?${params.toString()}`;
         }
 
@@ -3821,48 +3837,7 @@ main > .card:first-child #actions-ai-note{
           if (titleNode()) titleNode().textContent = "Video unavailable";
           if (badge()) badge().textContent = "Unavailable";
         }
-                async function fetchLatestYouTubeConfig() {
-          const proxyBase = String(APP_CONFIG.api.youtubeProxy || "").trim();
-          if (!proxyBase) return null;
 
-          try {
-            const params = new URLSearchParams({
-              action: "youtube_latest",
-              _: String(Date.now())
-            });
-            const res = await fetch(`${proxyBase}?${params.toString()}`);
-            const payload = await res.json();
-
-            // Support both flat responses and nested { data: { ... } } responses
-            const item = payload?.data && !Array.isArray(payload.data) ? payload.data : payload;
-            const rawUrl = String(item?.url || "");
-            const parsedUrlId = rawUrl.includes("v=")
-              ? new URLSearchParams(rawUrl.split("?")[1]).get("v")
-              : "";
-
-            const resolvedVideoId = item?.videoId || parsedUrlId || "";
-            const resolvedChannelId = payload?.channelId || item?.channelId || null;
-
-            // Dynamically populate APP_CONFIG.youtube without fixed values
-            if (resolvedChannelId) {
-              APP_CONFIG.youtube.channelId = resolvedChannelId;
-            }
-            if (validVideoId(resolvedVideoId)) {
-              APP_CONFIG.youtube.latestVideoId = resolvedVideoId;
-            }
-            if (item?.title) {
-              APP_CONFIG.youtube.latestVideoTitle = item.title;
-            }
-            if (item?.published || item?.publishedAt) {
-              APP_CONFIG.youtube.latestVideoPublishedAt = item.published || item.publishedAt;
-            }
-
-            return APP_CONFIG.youtube;
-          } catch (err) {
-            console.error("YouTube proxy fetch failed:", err);
-            return null;
-          }
-        }
         function loadVideo(videoId = "") {
           const iframe = frame();
           if (!iframe) return;
@@ -3955,6 +3930,17 @@ main > .card:first-child #actions-ai-note{
             ? result.data
             : {};
 
+          const resolvedChannelId = String(
+            result.channelId || result.idChannel ||
+            data.channelId || data.idChannel || ""
+          ).trim();
+
+          if (/^UC[A-Za-z0-9_-]{22}$/.test(resolvedChannelId)) {
+            // APP_CONFIG is intentionally not frozen; retain the resolved ID
+            // for playlist fallback and subsequent refresh requests.
+            APP_CONFIG.youtube.channelId = resolvedChannelId;
+          }
+
           const videoId = [
             result.videoId,
             result.latestVideoId,
@@ -3985,6 +3971,7 @@ main > .card:first-child #actions-ai-note{
 
           return {
             videoId,
+            channelId: resolvedChannelId || String(APP_CONFIG.youtube.channelId || ""),
             title: String(
               result.title || data.title || "DOST-PAGASA Latest Update"
             ).trim(),
@@ -4062,7 +4049,19 @@ main > .card:first-child #actions-ai-note{
 
             const params = new URLSearchParams();
             params.set("action", "youtube_latest");
-            params.set("channelId", APP_CONFIG.youtube.channelId);
+
+            // Prefer the stable channel handle. The Apps Script proxy should
+            // resolve it to the current UC... channel ID using YouTube Data API.
+            const channelHandle = String(
+              APP_CONFIG.youtube.channelHandle || "@DOST_PAGASA"
+            ).trim();
+            const configuredChannelId = String(
+              APP_CONFIG.youtube.channelId || ""
+            ).trim();
+
+            if (channelHandle) params.set("channelHandle", channelHandle);
+            if (configuredChannelId) params.set("channelId", configuredChannelId);
+
             params.set("callback", callbackName);
             params.set("_", String(Date.now()));
 
@@ -4119,27 +4118,9 @@ main > .card:first-child #actions-ai-note{
           };
         }
 
-        function configuredLatestVideo() {
-          const videoId = String(APP_CONFIG.youtube.latestVideoId || "").trim();
-          if (!validVideoId(videoId)) return null;
-
-          return {
-            videoId,
-            title: String(
-              APP_CONFIG.youtube.latestVideoTitle ||
-              "DOST-PAGASA Latest Update"
-            ).trim(),
-            publishedAt: String(
-              APP_CONFIG.youtube.latestVideoPublishedAt || ""
-            ).trim(),
-            url: `https://www.youtube.com/watch?v=${videoId}`,
-            source: "Configured DOST-PAGASA video",
-            status: "uploaded",
-            privacyStatus: "public",
-            embeddable: true,
-            cached: false
-          };
-        }
+        // The latest video ID must come from the live Apps Script/YouTube API
+        // response. Do not use youtube.latestVideoId from constants.json because
+        // that value becomes stale as soon as the channel uploads another video.
 
         function statusLabel(status) {
           switch (String(status || "").toLowerCase()) {
@@ -4220,19 +4201,14 @@ main > .card:first-child #actions-ai-note{
           return true;
         }
 
-        async function refreshYouTubeSection() {
-          const yt = await fetchLatestYouTubeConfig();
-          const videoId = yt?.latestVideoId || APP_CONFIG.youtube.latestVideoId || "";
+        async function refresh() {
+          clearLegacyCache();
 
-          if (yt?.latestVideoTitle && titleNode()) {
-            titleNode().textContent = yt.latestVideoTitle;
+          // Always ask the server for the current latest upload.
+          const latest = await fetchAppsScriptJSONP();
+          if (latest && render(latest)) {
+            return latest;
           }
-          if (yt?.latestVideoPublishedAt && stamp()) {
-            stamp().textContent = `Issued: ${yt.latestVideoPublishedAt}`;
-          }
-
-          loadVideo(videoId);
-        }
 
           /*
            * A cache is only accepted if it was created by this verified
@@ -4270,18 +4246,18 @@ main > .card:first-child #actions-ai-note{
 
         function init() {
           clearLegacyCache();
-          refreshYouTubeSection();
+          refresh();
 
           DashboardScheduler.register(
             "youtube",
             refresh,
-            APP_CONFIG.refreshYouTubeSection.youtube
+            APP_CONFIG.refresh.youtube
           );
         }
 
         return {
           init,
-          refreshYouTubeSection
+          refresh
         };
       })();
 
