@@ -6198,9 +6198,8 @@ function attachPlainPinchZoom(container, img){
   <!-- App scripts -->
   <script>
     /* ======= CONFIG ======= */
-    const OWM_KEY  = APP_CONFIG.api.openWeatherKey;
-    const LAT      = APP_CONFIG.location.lat;
-    const LON      = APP_CONFIG.location.lon;
+    // OpenWeather credentials stay on the Apps Script server.
+    const WEATHER_PROXY = String(APP_CONFIG.api.openWeatherProxy || "").trim();
     const ENDPOINT = APP_CONFIG.api.endpoint;
     const TOKEN    = ""; // optional shared secret
 
@@ -6370,11 +6369,6 @@ map.on('popupopen', (e) => {
   // overlays (OpenWeather tiles)
   const alpha=.60;
   const layers = {
-    precipitation: L.tileLayer(`https://tile.openweathermap.org/map/precipitation_new/{z}/{x}/{y}.png?appid=${OWM_KEY}`, {opacity:alpha}),
-    wind:          L.tileLayer(`https://tile.openweathermap.org/map/wind_new/{z}/{x}/{y}.png?appid=${OWM_KEY}`,          {opacity:alpha}),
-    temperature:   L.tileLayer(`https://tile.openweathermap.org/map/temp_new/{z}/{x}/{y}.png?appid=${OWM_KEY}`,          {opacity:alpha}),
-    humidity:      L.tileLayer(`https://tile.openweathermap.org/map/humidity/{z}/{x}/{y}.png?appid=${OWM_KEY}`,          {opacity:alpha}),
-    pressure:      L.tileLayer(`https://tile.openweathermap.org/map/pressure_new/{z}/{x}/{y}.png?appid=${OWM_KEY}`,       {opacity:alpha})
   };
 
   // Graceful map-tile error handling. The normal map has no blocking panel.
@@ -7460,13 +7454,73 @@ function updateSanMateoPopup(marker, data){
       }).join("");
     }
 
+    /* ---------- Secure OpenWeather proxy (JSONP) ---------- */
+    function fetchWeatherProxy(action = "weather_onecall") {
+      return new Promise((resolve, reject) => {
+        if (!WEATHER_PROXY) {
+          reject(new Error("OpenWeather proxy URL is not configured in constants.json."));
+          return;
+        }
+
+        const callbackName = "__smWeather_" + Date.now() + "_" +
+          Math.floor(Math.random() * 1000000);
+        const script = document.createElement("script");
+        let settled = false;
+        let timer = null;
+
+        const cleanup = () => {
+          if (timer) clearTimeout(timer);
+          try { delete window[callbackName]; }
+          catch (_) { window[callbackName] = undefined; }
+          script.remove();
+        };
+
+        const finish = (fn, value) => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          fn(value);
+        };
+
+        window[callbackName] = (data) => {
+          if (!data || typeof data !== "object") {
+            finish(reject, new Error("Invalid response from OpenWeather proxy."));
+            return;
+          }
+          if (data.error || (data.cod && Number(data.cod) >= 400)) {
+            finish(reject, new Error(data.message || data.error || "Weather API error."));
+            return;
+          }
+          if (!data.current || !Array.isArray(data.hourly) || !Array.isArray(data.daily)) {
+            finish(reject, new Error("Unexpected response: One Call current/hourly/daily data is missing."));
+            return;
+          }
+          finish(resolve, data);
+        };
+
+        script.onerror = () => finish(reject,
+          new Error("Unable to load the OpenWeather Apps Script proxy."));
+
+        const params = new URLSearchParams({
+          action,
+          callback: callbackName,
+          _: String(Date.now())
+        });
+
+        script.async = true;
+        script.src = `${WEATHER_PROXY}?${params.toString()}`;
+
+        timer = setTimeout(() => finish(reject,
+          new Error("OpenWeather proxy request timed out.")), 20000);
+
+        document.head.appendChild(script);
+      });
+    }
+
     /* ---------- Data loader ---------- */
     async function loadAll(){
       try{
-        const url = `https://api.openweathermap.org/data/3.0/onecall?lat=${LAT}&lon=${LON}&appid=${OWM_KEY}&units=metric`;
-        const res = await fetch(url);
-        if(!res.ok) throw new Error(`${res.status} ${res.statusText}`);
-        const data = await res.json();
+        const data = await fetchWeatherProxy("weather_onecall");
 
         _latestOWM = data;
         setUpdated((data.current?.dt || Date.now())*1000);
