@@ -4004,82 +4004,156 @@ main > .card:first-child #actions-ai-note{
          * encounter CORS problems. JSONP avoids reading that response with
          * fetch() and lets the browser execute the returned callback.
          */
-        function fetchAppsScriptJSONP() {
-          return new Promise((resolve) => {
-            const callbackName =
-              `__dostPagasaYT_${Date.now()}_${Math.floor(Math.random() * 1000000)}`;
 
-            const script = document.createElement("script");
-            const timeoutMs = 20000;
-            let settled = false;
-            let timer = null;
 
-            const cleanup = () => {
-              try {
-                delete window[callbackName];
-              } catch (_) {
-                window[callbackName] = undefined;
-              }
+        
+function fetchAppsScriptJSONP() {
+  return new Promise((resolve) => {
 
-              if (script.parentNode) {
-                script.parentNode.removeChild(script);
-              }
-            };
+    const callbackName =
+      `__dostPagasaYT_${Date.now()}_${Math.floor(Math.random() * 1000000)}`;
 
-            const finish = (value) => {
-              if (settled) return;
-              settled = true;
-              if (timer) clearTimeout(timer);
-              cleanup();
-              resolve(value);
-            };
+    const script = document.createElement("script");
+    const timeoutMs = 20000;
 
-            window[callbackName] = (payload) => {
-              finish(normalizeResult(payload));
-            };
+    let settled = false;
+    let timer = null;
 
-            script.onload = () => {
-              /*
-               * A JSONP response should invoke the callback. If it loads
-               * without invoking it, leave the request pending until timeout.
-               */
-            };
+    const status = stamp();
+    const badgeNode = badge();
 
-            script.onerror = () => finish(null);
+    // Cleanup resources.
+    const cleanup = () => {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
 
-            const params = new URLSearchParams();
-            params.set("action", "youtube_latest");
+      try {
+        delete window[callbackName];
+      } catch (_) {
+        window[callbackName] = undefined;
+      }
 
-            // Prefer the stable channel handle. The Apps Script proxy should
-            // resolve it to the current UC... channel ID using YouTube Data API.
-            const channelHandle = String(
-              APP_CONFIG.youtube.channelHandle || "@DOST_PAGASA"
-            ).trim();
-            const configuredChannelId = String(
-              APP_CONFIG.youtube.channelId || ""
-            ).trim();
+      if (script.parentNode) {
+        script.parentNode.removeChild(script);
+      }
+    };
 
-            if (channelHandle) params.set("channelHandle", channelHandle);
-            if (configuredChannelId) params.set("channelId", configuredChannelId);
+    // Complete request exactly once.
+    const finish = (value) => {
+      if (settled) return;
 
-            params.set("callback", callbackName);
-            params.set("_", String(Date.now()));
+      settled = true;
+      cleanup();
+      resolve(value);
+    };
 
-            const endpoint = String(APP_CONFIG.api.youtubeProxy || "").trim();
+    // Handle Apps Script response.
+    window[callbackName] = (payload) => {
 
-            if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/i.test(endpoint)) {
-              finish(null);
-              return;
-            }
+      const result = normalizeResult(payload);
 
-            script.src = `${endpoint}?${params.toString()}`;
-            script.async = true;
+      if (result) {
+        finish(result);
+        return;
+      }
 
-            document.head.appendChild(script);
+      const errorMessage =
+        payload?.error ||
+        payload?.message ||
+        "Invalid YouTube API response.";
 
-            timer = setTimeout(() => finish(null), timeoutMs);
-          });
-        }
+      if (status) {
+        status.textContent = `YouTube API error: ${errorMessage}`;
+      }
+
+      if (badgeNode) {
+        badgeNode.textContent = "API Error";
+      }
+
+      finish(null);
+    };
+
+    // Handle network errors.
+    script.onerror = () => {
+
+      if (status) {
+        status.textContent =
+          "Unable to connect to YouTube Apps Script proxy.";
+      }
+
+      if (badgeNode) {
+        badgeNode.textContent = "Connection Error";
+      }
+
+      finish(null);
+    };
+
+    // Build request parameters.
+    const params = new URLSearchParams();
+
+    params.set("action", "youtube_latest");
+
+    const channelHandle = String(
+      APP_CONFIG.youtube.channelHandle || "@DOST_PAGASA"
+    ).trim();
+
+    if (channelHandle) {
+      params.set("channelHandle", channelHandle);
+    }
+
+    params.set("callback", callbackName);
+    params.set("_", String(Date.now()));
+
+    const endpoint = String(
+      APP_CONFIG.api.youtubeProxy || ""
+    ).trim();
+
+    // Validate Apps Script deployment URL.
+    if (
+      !/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/i
+        .test(endpoint)
+    ) {
+
+      if (status) {
+        status.textContent =
+          "Invalid YouTube Apps Script endpoint.";
+      }
+
+      if (badgeNode) {
+        badgeNode.textContent = "Configuration Error";
+      }
+
+      finish(null);
+      return;
+    }
+
+    // Set timeout BEFORE appending the external script.
+    timer = setTimeout(() => {
+
+      if (status) {
+        status.textContent =
+          "YouTube API request timed out. Check Apps Script deployment.";
+      }
+
+      if (badgeNode) {
+        badgeNode.textContent = "Timeout";
+      }
+
+      finish(null);
+
+    }, timeoutMs);
+
+    script.async = true;
+
+    script.src =
+      `${endpoint}?${params.toString()}`;
+
+    document.head.appendChild(script);
+
+  });
+}
 
         function readCached() {
           const videoId = DashboardCore.storage.get(STORAGE.latest, "");
