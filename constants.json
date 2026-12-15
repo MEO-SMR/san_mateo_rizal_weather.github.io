@@ -29,10 +29,10 @@
     "pagasaSynopsisProxy": "https://script.google.com/macros/s/AKfycbzq9RMWg6dTZMpv9QKctHpc3-bPa0uCslgcN0z36AvKoYKD67tx_lyctFuZJ0llWFsF/exec"
   },
   "youtube": {
-    "channelId": "UCpyLikj1x70S8UPxVqsPr6g",
-    "latestVideoId": "6wMSXOV6bnU",
-    "latestVideoTitle": "Public Weather Forecast issued at 5:00 AM | October 16, 2026 - Friday",
-    "latestVideoPublishedAt": "2026-10-15T21:17:54Z",
+    "channelId": null,
+    "latestVideoId": null,
+    "latestVideoTitle": null,
+    "latestVideoPublishedAt": null,
     "streamsUrl": "https://www.youtube.com/@DOST_PAGASA/streams",
     "videosUrl": "https://www.youtube.com/@DOST_PAGASA/videos",
     "embedBase": "https://www.youtube.com/embed/"
