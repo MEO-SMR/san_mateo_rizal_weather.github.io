@@ -20,7 +20,7 @@
     "images": 1800000
   },
   "api": {
-    "openWeatherKey": "YOUR_ROTATED_OPENWEATHER_API_KEY",
+    "openWeatherKey": "662bc47b0b806958a77b4b260951abb8",
     "endpoint": "https://script.google.com/macros/s/AKfycbwtPUx2qBvOAqj_pBu-IFf3bu2qb8mhtl8LhgadDQjTqq3ScQ8lU7meOHzDeh-uaFc_/exec",
     "youtubeProxy": "https://script.google.com/macros/s/AKfycbz4-gyeDxJZHlncvugToVMJgMm-CNjdCuIw-C3eHVfszJhNV_9czlRE4g-y7S3xLoRL/exec",
     "ffwwsWaterLevel": "https://script.google.com/macros/s/AKfycbyzNjzUhHorQsaMERhY7eXsxQ-uPGQF1t4F87LkSscPnCcyCjnHXZKmeeyFfRTd1kTWwg/exec?fn=water_level",
