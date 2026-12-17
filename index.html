@@ -3224,7 +3224,7 @@ html[data-theme="dark"] #external-provider-forecasts .nav-tabs .nav-link.active{
     <li class="nav-item" role="presentation">
       <button class="nav-link" id="panahon-provider-tab" data-bs-toggle="tab"
         data-bs-target="#panahon-provider-pane" type="button" role="tab"
-        aria-controls="panahon-provider-pane" aria-selected="false">PANaHON.ph</button>
+        aria-controls="panahon-provider-pane" aria-selected="false"><span aria-hidden="true" class="me-1">🌤️</span>PANaHON.ph</button>
     </li>
   </ul>
 
@@ -3248,11 +3248,7 @@ html[data-theme="dark"] #external-provider-forecasts .nav-tabs .nav-link.active{
           <tbody id="windy-provider-body"><tr><td colspan="8" class="text-muted">Loading…</td></tr></tbody>
         </table>
       </div>
-      <div class="small text-muted">
-        Source: <a href="https://www.windy.com/" target="_blank" rel="noopener">Windy.com</a>.
-        Forecast data retrieved through the municipal Apps Script endpoint.
-        <span id="windy-provider-note"></span>
-      </div>
+
     </div>
 
     <div class="tab-pane fade" id="panahon-provider-pane" role="tabpanel"
@@ -8200,8 +8196,6 @@ function updateSanMateoPopup(marker, data){
     });
     renderRows("windy", rows, 8);
     $("windy-provider-status").textContent = "Data received";
-    const warning = provider.data.warning || provider.warning || "";
-    $("windy-provider-note").textContent = warning ? " Note: " + warning : "";
   };
   const renderPanahon = provider => {
     const payload = provider?.data;
