@@ -4756,7 +4756,7 @@ function renderRizalPill(n){
             .toLowerCase().replace(/[\u2012-\u2015\u2212]/g,"-").replace(/\./g,"")
             .replace(/\s*-\s*/g,"-").replace(/\s+/g,"").replace(/[^\w-]+/g,"");
           const FFWWS_API_URLS = {
-            water_level: String(APP_CONFIG.api.ffwwsWaterLevel || APP_CONFIG.api.ffwwsProxy || "").trim(),
+            water_level: "https://script.google.com/macros/s/AKfycbzC3rOpfVS0Yp8FQMd-bZvCMhiQLQaJP4BltSdwF6rlFU6AQNZDJN2Z_hx4-RLPUcB37g/exec",
             rainfall: String(APP_CONFIG.api.ffwwsRainfall || APP_CONFIG.api.ffwwsProxy || "").trim()
           };
           function fetchFFWWSJSONP(fn) {
@@ -5201,7 +5201,7 @@ function pickSavedWithData(keys, validator){
             const normalized = list.map(r => {
               const sourceName = String(r.station ?? r.name ?? r.stationName ?? r.station_name ?? "").trim();
               const target = WL_TARGETS.find(item =>
-                (item.key === "stonino" && /sto\\.?\\s*ni(?:n|ñ)o/i.test(sourceName)) ||
+                (item.key === "stonino" && /sto\.?\s*ni(?:n|ñ)o/i.test(sourceName)) ||
                 (item.key === "sanmateo-1" && /san\\s*mateo\\s*[-–—]?\\s*1|banaba|batasan/i.test(sourceName))
               );
               if (!target) return null;
