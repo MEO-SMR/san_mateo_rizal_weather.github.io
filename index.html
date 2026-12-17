@@ -8138,7 +8138,7 @@ function updateSanMateoPopup(marker, data){
         dateLabel(key), summary,
         heat.length ? fmt(Math.max(...heat)) : "—",
         rain.length ? `${fmt(Math.max(...rain))} ${payload.rain_unit || "API value"}` : "—",
-        wind.length ? `${fmt(mean(wind))} ${payload.wind_speed_unit || payload.units?.wind_speed || "API unit"}` : "—",
+        wind.length ? `${fmt(mean(wind) * 3.6)} km/h` : "—",
         dirs.length ? dirs[0] : "—"
       ];
     });
