@@ -5202,7 +5202,7 @@ function pickSavedWithData(keys, validator){
               const sourceName = String(r.station ?? r.name ?? r.stationName ?? r.station_name ?? "").trim();
               const target = WL_TARGETS.find(item =>
                 (item.key === "stonino" && /sto\.?\s*ni(?:n|ñ)o/i.test(sourceName)) ||
-                (item.key === "sanmateo-1" && /san\\s*mateo\\s*[-–—]?\\s*1|banaba|batasan/i.test(sourceName))
+                (item.key === "sanmateo-1" && /san\s*mateo\s*[-–—]?\s*1|banaba|batasan/i.test(sourceName))
               );
               if (!target) return null;
 
