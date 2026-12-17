@@ -2814,18 +2814,23 @@ main > .card:first-child #actions-ai-note{
 </style>
 
 <style id="pagasa-warning-post-map-styles">
+  /* Crops the external page navigation and title so the tab focuses only on the map and station table. */
+  #tab-warning-map{padding:0!important; overflow:hidden}
   #tab-warning-map .warning-map-frame-wrap{
-    width:100%; height: min(76vh, 820px); min-height:520px;
-    overflow:hidden; border:1px solid var(--border); border-radius:12px;
-    background:var(--surface-2);
+    --pagasa-header-crop:140px;
+    width:100%; height:min(82vh, 900px); min-height:560px;
+    overflow:hidden; background:var(--surface-2);
   }
   #tab-warning-map #pagasa-warning-post-map{
-    display:block; width:100%; height:100%; border:0; background:#fff;
+    display:block; width:100%; height:calc(100% + var(--pagasa-header-crop));
+    margin:0; border:0; background:#fff;
+    transform:translateY(calc(-1 * var(--pagasa-header-crop)));
   }
   @media(max-width:576px){
-    #tab-warning-map{padding:8px!important}
-    #tab-warning-map .warning-map-frame-wrap{height:70vh; min-height:420px}
-    #tab-warning-map .btn{width:100%; min-height:40px}
+    #tab-warning-map .warning-map-frame-wrap{
+      --pagasa-header-crop:128px;
+      height:78vh; min-height:480px;
+    }
   }
 </style>
 </head>
@@ -3263,26 +3268,15 @@ main > .card:first-child #actions-ai-note{
       </div>
 
       <!-- PAGASA FLOOD WARNING POST MAP -->
-      <div class="tab-pane fade p-2" id="tab-warning-map" role="tabpanel" aria-labelledby="tab-warning-map-btn">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-          <div>
-            <div class="fw-semibold">PAGASA Pasig-Marikina-Tullahan Flood Forecasting and Warning System</div>
-            <div class="small text-muted">Official flood warning post map and station status. Check the timestamp shown on the PAGASA map for the latest update.</div>
-          </div>
-          <a class="btn btn-sm btn-outline-primary" href="https://pasig-marikina-tullahanffws.pagasa.dost.gov.ph/warning/map.do"
-             target="_blank" rel="noopener noreferrer">Open PAGASA Warning Map ↗</a>
-        </div>
+      <div class="tab-pane fade" id="tab-warning-map" role="tabpanel" aria-labelledby="tab-warning-map-btn">
+        <!-- Show only the official PAGASA map and its station table. The page heading is cropped. -->
         <div class="warning-map-frame-wrap">
           <iframe id="pagasa-warning-post-map"
             src="https://pasig-marikina-tullahanffws.pagasa.dost.gov.ph/warning/map.do"
-            title="DOST-PAGASA Flood Warning Post Map"
+            title="DOST-PAGASA Flood Warning Post Map and Station Table"
             loading="lazy"
             referrerpolicy="strict-origin-when-cross-origin"
             allowfullscreen></iframe>
-        </div>
-        <div class="small text-muted mt-2">
-          If the map does not appear inside this tab, PAGASA may restrict external iframe embedding. Use “Open PAGASA Warning Map” to view the official live map in a separate tab.
-          The embedded map is served directly by DOST-PAGASA; this dashboard does not modify its warning levels or station readings.
         </div>
       </div>
 
