@@ -4996,6 +4996,7 @@ function pickSavedWithData(keys, validator){
 
           function wl_render(raw,msg){
             const currentTimestamp = wl_timestamp(raw || "");
+            const isLiveAppsScript = /FFWWS service/i.test(msg || "");
             const parsedRows = wl_extractAll(raw||"")
               .filter(row => !/\bmmda\b/i.test(row.station))
               .map(row => {
@@ -5007,9 +5008,13 @@ function pickSavedWithData(keys, validator){
                 return target
                   ? {
                       ...row,
-                      m30: Number.isFinite(row.m30) ? row.m30 : wl_historicalValue(target.key, currentTimestamp, 30 * 60 * 1000),
-                      m1h: Number.isFinite(row.m1h) ? row.m1h : wl_historicalValue(target.key, currentTimestamp, 60 * 60 * 1000),
-                      m2h: Number.isFinite(row.m2h) ? row.m2h : wl_historicalValue(target.key, currentTimestamp, 2 * 60 * 60 * 1000),
+                      // Never mix old browser-stored readings into a live structured API response.
+                      m30: Number.isFinite(row.m30) ? row.m30 :
+                        (isLiveAppsScript ? NaN : wl_historicalValue(target.key, currentTimestamp, 30 * 60 * 1000)),
+                      m1h: Number.isFinite(row.m1h) ? row.m1h :
+                        (isLiveAppsScript ? NaN : wl_historicalValue(target.key, currentTimestamp, 60 * 60 * 1000)),
+                      m2h: Number.isFinite(row.m2h) ? row.m2h :
+                        (isLiveAppsScript ? NaN : wl_historicalValue(target.key, currentTimestamp, 2 * 60 * 60 * 1000)),
                       alert:target.alert, alarm:target.alarm, critical:target.critical
                     }
                   : row;
@@ -5120,16 +5125,22 @@ function pickSavedWithData(keys, validator){
 
             if (!list.length) throw new Error("Apps Script returned no waterLevel records");
 
-            const normalized = list.map(r => ({
-              station: r.station ?? r.name ?? r.stationName ?? r.station_name ?? "",
-              wl: recordNumber(r, ["wl", "waterLevel", "current"]),
-              m30: recordNumber(r, ["m30", "minus30min", "waterLevel30minAgo", "current30minAgo", "current_m30", "wl30min", "thirtyMinutesAgo"]),
-              m1h: recordNumber(r, ["m1h", "minus1hr", "waterLevel1hrAgo", "current1hrAgo", "current_m1h", "wl1hr", "oneHourAgo"]),
-              m2h: recordNumber(r, ["m2h", "minus2hr", "waterLevel2hrAgo", "current2hrAgo", "current_m2h", "wl2hr", "twoHoursAgo"]),
-              alert: recordNumber(r, ["alert"]),
-              alarm: recordNumber(r, ["alarm"]),
-              critical: recordNumber(r, ["critical"])
-            })).filter(r =>
+            const normalized = list.map(r => {
+              const sourceName = String(r.station ?? r.name ?? r.stationName ?? r.station_name ?? "").trim();
+              const isStoNino = /sto\.?\s*ni(?:n|ñ)o/i.test(sourceName);
+              return {
+                // Normalize the PAGASA station label so it always maps to the dashboard row.
+                station: isStoNino ? "Sto Nino" :
+                  (/san\s*mateo\s*[-–—]?\s*1|banaba|batasan/i.test(sourceName) ? "San Mateo-1" : sourceName),
+                wl: recordNumber(r, ["wl", "waterLevel", "current"]),
+                m30: recordNumber(r, ["m30", "minus30min", "waterLevel30minAgo", "current30minAgo", "current_m30", "wl30min", "thirtyMinutesAgo"]),
+                m1h: recordNumber(r, ["m1h", "minus1hr", "waterLevel1hrAgo", "current1hrAgo", "current_m1h", "wl1hr", "oneHourAgo"]),
+                m2h: recordNumber(r, ["m2h", "minus2hr", "waterLevel2hrAgo", "current2hrAgo", "current_m2h", "wl2hr", "twoHoursAgo"]),
+                alert: recordNumber(r, ["alert"]),
+                alarm: recordNumber(r, ["alarm"]),
+                critical: recordNumber(r, ["critical"])
+              };
+            }).filter(r =>
               r.station &&
               Number.isFinite(r.wl) &&
               Number.isFinite(r.alert) &&
