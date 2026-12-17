@@ -3241,11 +3241,11 @@ html[data-theme="dark"] #external-provider-forecasts .nav-tabs .nav-link.active{
       <div class="table-responsive provider-table-wrap">
         <table class="table table-sm table-bordered table-striped align-middle mb-2">
           <thead><tr>
-            <th>Date</th><th>Temperature<br>(min/max °C)</th><th>Dew Point<br>(°C)</th>
+            <th>Date</th><th>Weather</th><th>Temperature<br>(min/max °C)</th><th>Dew Point<br>(°C)</th>
             <th>Humidity</th><th>Pressure<br>(hPa)</th><th>Clouds</th>
             <th>Rain<br>(mm)</th><th>Wind<br>(km/h and direction)</th>
           </tr></thead>
-          <tbody id="windy-provider-body"><tr><td colspan="8" class="text-muted">Loading…</td></tr></tbody>
+          <tbody id="windy-provider-body"><tr><td colspan="9" class="text-muted">Loading…</td></tr></tbody>
         </table>
       </div>
 
@@ -8138,6 +8138,31 @@ function updateSanMateoPopup(marker, data){
     td.textContent = message || "Forecast data unavailable.";
     $(provider + "-provider-status").textContent = "Unavailable";
   };
+  const weatherGlyph = description => {
+    const text = String(description || "").toLowerCase().replace(/^icon[ _-]*/, "").replace(/[_-]+/g, " ");
+    if (/thunder|storm|lightning/.test(text)) return "⛈️";
+    if (/rain|shower|drizzle/.test(text)) return "🌧️";
+    if (/snow|sleet|ice/.test(text)) return "🌨️";
+    if (/fog|mist|haze/.test(text)) return "🌫️";
+    if (/overcast|mostly cloudy|cloudy/.test(text)) return "☁️";
+    if (/partly cloudy|partly sunny|few clouds|scattered clouds/.test(text)) return "🌤️";
+    if (/mostly clear|clear|sunny/.test(text)) return "☀️";
+    return "🌡️";
+  };
+  const weatherCell = description => {
+    const label = String(description || "—").replace(/^icon[ _-]*/i, "").replace(/[_-]+/g, " ").trim();
+    return `${weatherGlyph(label)} ${label || "Conditions unavailable"}`;
+  };
+  const windyWeather = cloudPct => {
+    if (cloudPct === null || cloudPct === undefined || !Number.isFinite(cloudPct)) {
+      return weatherCell("Conditions unavailable");
+    }
+    const description = cloudPct < 15 ? "Mostly clear" :
+      cloudPct < 55 ? "Partly cloudy" :
+      cloudPct < 85 ? "Mostly cloudy" : "Overcast";
+    return weatherCell(description);
+  };
+
   const renderRows = (provider, rows, colspan) => {
     const body = $(provider + "-provider-body");
     body.replaceChildren();
@@ -8183,8 +8208,10 @@ function updateSanMateoPopup(marker, data){
       const windDirection = d.u.length
         ? degToCompass((Math.atan2(-mean(d.u), -mean(d.v)) * 180 / Math.PI + 360) % 360)
         : null;
+      const cloudPct = d.clouds.length ? mean(d.clouds) : null;
       return [
         dateLabel(key),
+        windyWeather(cloudPct),
         d.temp.length ? `${fmt(Math.min(...d.temp))} / ${fmt(Math.max(...d.temp))}` : "—",
         d.dew.length ? fmt(mean(d.dew)) : "—",
         d.rh.length ? `${Math.round(mean(d.rh))}%` : "—",
@@ -8194,7 +8221,7 @@ function updateSanMateoPopup(marker, data){
         wind === null ? "—" : `${fmt(wind)} km/h (${windDirection})`
       ];
     });
-    renderRows("windy", rows, 8);
+    renderRows("windy", rows, 9);
     $("windy-provider-status").textContent = "Data received";
   };
   const renderPanahon = provider => {
@@ -8224,9 +8251,9 @@ function updateSanMateoPopup(marker, data){
       const heat = values("heat"), rain = values("rain"), wind = values("wind");
       const icons = values("icon"), dirs = values("direction").map(directionLabel);
       const dominant = icons.sort((a,b) => icons.filter(x => x === b).length - icons.filter(x => x === a).length)[0];
-      const summary = String(dominant || "—").replace(/[-_]/g, " ");
+      const summary = String(dominant || "Conditions unavailable").replace(/^icon[ _-]*/i, "").replace(/[-_]/g, " ");
       return [
-        dateLabel(key), summary,
+        dateLabel(key), weatherCell(summary),
         heat.length ? fmt(Math.max(...heat)) : "—",
         rain.length ? `${fmt(Math.max(...rain))} ${payload.rain_unit || "API value"}` : "—",
         wind.length ? `${fmt(mean(wind) * 3.6)} km/h` : "—",
