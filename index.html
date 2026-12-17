@@ -3047,7 +3047,7 @@ main > .card:first-child #actions-ai-note{
           <div class="forecast-column-header forecast-column-header--daily" aria-hidden="true">
             <span>Date</span><span>Summary</span><span>Icon</span><span>Min/Max<br>(°C)</span>
             <span>Feels D/N<br>(°C)</span><span>Humidity</span><span>Pressure</span><span>Clouds</span>
-            <span>Wind<br>m/s</span><span>POP<br>%</span><span>Rain<br>mm</span><span>UVI</span>
+            <span>Wind<br>(km/h)</span><span>POP<br>%</span><span>Rain<br>mm</span><span>UVI</span>
           </div>
           <table class="table table-bordered align-middle mb-0 forecast-table forecast-table--daily">
             <colgroup>
@@ -3074,7 +3074,7 @@ main > .card:first-child #actions-ai-note{
                 <th class="text-end">Humidity</th>
                 <th class="text-end">Pressure</th>
                 <th class="text-end">Clouds</th>
-                <th class="text-end">Wind m/s</th>
+                <th class="text-end">Wind (km/h)</th>
                 <th class="text-end">POP %</th>
                 <th class="text-end">Rain mm</th>
                 <th class="text-end">UVI</th>
@@ -3166,7 +3166,7 @@ main > .card:first-child #actions-ai-note{
           <thead><tr>
             <th>Date</th><th>Temperature<br>(min/max °C)</th><th>Dew Point<br>(°C)</th>
             <th>Humidity</th><th>Pressure<br>(hPa)</th><th>Clouds</th>
-            <th>Rain<br>(mm)</th><th>Wind<br>(km/h)</th>
+            <th>Rain<br>(mm)</th><th>Wind<br>(km/h and direction)</th>
           </tr></thead>
           <tbody id="windy-provider-body"><tr><td colspan="8" class="text-muted">Loading…</td></tr></tbody>
         </table>
@@ -3191,7 +3191,7 @@ main > .card:first-child #actions-ai-note{
         <table class="table table-sm table-bordered table-striped align-middle mb-2">
           <thead><tr>
             <th>Date</th><th>Weather</th><th>Maximum Heat Index<br>(API value)</th>
-            <th>Peak 1-hour Rain<br>(API value)</th><th>Wind Speed<br>(API value)</th><th>Wind Direction</th>
+            <th>Peak 1-hour Rain<br>(API value)</th><th>Wind Speed<br>(unit as provided)</th><th>Wind Direction<br>(compass)</th>
           </tr></thead>
           <tbody id="panahon-provider-body"><tr><td colspan="6" class="text-muted">Loading…</td></tr></tbody>
         </table>
@@ -3201,7 +3201,7 @@ main > .card:first-child #actions-ai-note{
         Forecast model: <span id="panahon-model">ATMO</span>.
         Initialization: <span id="panahon-init">—</span>.
         Rain is the highest returned 1-hour value per Manila calendar day, not daily accumulated rainfall.
-        Units are shown as returned by the API where metadata is unavailable.
+        Wind-speed units follow the API metadata; direction is displayed using compass points, not degrees.
       </div>
     </div>
   </div>
@@ -7560,7 +7560,7 @@ function updateSanMateoPopup(marker, data){
             <td data-label="Humidity" class="cell-num">${day.humidity}%</td>
             <td data-label="Pressure" class="cell-num">${day.pressure} hPa</td>
             <td data-label="Clouds" class="cell-num">${day.clouds}%</td>
-            <td data-label="Wind m/s" class="cell-num">${(day.wind_speed||0).toFixed(1)} / ${day.wind_gust ? day.wind_gust.toFixed(1) : '–'}</td>
+            <td data-label="Wind (km/h)" class="cell-num">${msToKph(day.wind_speed || 0)} km/h (${degToCompass(day.wind_deg ?? 0)})</td>
 
             <!-- POP % -->
             <td data-label="POP %" class="cell-num">
@@ -8026,6 +8026,15 @@ function updateSanMateoPopup(marker, data){
     return Number.isFinite(n) ? n : null;
   };
   const mean = values => values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+  const compass = degrees => {
+    const points = ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+    const d = ((Number(degrees) % 360) + 360) % 360;
+    return points[Math.round(d / 22.5) % 16];
+  };
+  const directionLabel = value => {
+    const degrees = num(value);
+    return degrees === null ? String(value ?? "—").toUpperCase() : compass(degrees);
+  };
   const fmt = (value, digits = 1) => value === null ? "—" : Number(value).toFixed(digits);
   const showError = (provider, message) => {
     const body = $(provider + "-provider-body");
@@ -8078,6 +8087,9 @@ function updateSanMateoPopup(marker, data){
     });
     const rows = [...days.entries()].slice(0, 7).map(([key, d]) => {
       const wind = d.u.length ? Math.hypot(mean(d.u), mean(d.v)) * 3.6 : null;
+      const windDirection = d.u.length
+        ? degToCompass((Math.atan2(-mean(d.u), -mean(d.v)) * 180 / Math.PI + 360) % 360)
+        : null;
       return [
         dateLabel(key),
         d.temp.length ? `${fmt(Math.min(...d.temp))} / ${fmt(Math.max(...d.temp))}` : "—",
@@ -8086,7 +8098,7 @@ function updateSanMateoPopup(marker, data){
         d.pressure.length ? Math.round(mean(d.pressure)) : "—",
         d.clouds.length ? `${Math.round(mean(d.clouds))}%` : "—",
         d.rainFound ? fmt(d.rain * 1000) : "—",
-        wind === null ? "—" : fmt(wind)
+        wind === null ? "—" : `${fmt(wind)} km/h (${windDirection})`
       ];
     });
     renderRows("windy", rows, 8);
@@ -8119,15 +8131,15 @@ function updateSanMateoPopup(marker, data){
     const rows = [...days.entries()].sort(([a],[b]) => a.localeCompare(b)).slice(0, 7).map(([key, records]) => {
       const values = field => records.map(r => r[field]).filter(v => v !== null && v !== undefined && v !== "");
       const heat = values("heat"), rain = values("rain"), wind = values("wind");
-      const icons = values("icon"), dirs = values("direction");
+      const icons = values("icon"), dirs = values("direction").map(directionLabel);
       const dominant = icons.sort((a,b) => icons.filter(x => x === b).length - icons.filter(x => x === a).length)[0];
       const summary = String(dominant || "—").replace(/[-_]/g, " ");
       return [
         dateLabel(key), summary,
         heat.length ? fmt(Math.max(...heat)) : "—",
         rain.length ? `${fmt(Math.max(...rain))} ${payload.rain_unit || "API value"}` : "—",
-        wind.length ? fmt(mean(wind)) : "—",
-        dirs.length ? String(dirs[0]) : "—"
+        wind.length ? `${fmt(mean(wind))} ${payload.wind_speed_unit || payload.units?.wind_speed || "API unit"}` : "—",
+        dirs.length ? dirs[0] : "—"
       ];
     });
     renderRows("panahon", rows, 6);
