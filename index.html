@@ -2840,6 +2840,83 @@ main > .card:first-child #actions-ai-note{
 #external-provider-forecasts thead th{position:sticky;top:0;z-index:2;background:var(--surface-2);color:var(--text)}
 #external-provider-forecasts .nav-tabs{flex-wrap:nowrap;overflow-x:auto}
 #external-provider-forecasts .nav-link{white-space:nowrap}
+
+/* Keep forecast text readable in both themes. */
+#external-provider-forecasts,
+#external-provider-forecasts .tab-pane,
+#external-provider-forecasts .tab-pane strong{
+  color:var(--text);
+}
+#external-provider-forecasts .text-muted{
+  color:var(--muted) !important;
+}
+#external-provider-forecasts table{
+  color:var(--text);
+  border-color:var(--border);
+  --bs-table-color:var(--text);
+  --bs-table-bg:var(--surface-1);
+  --bs-table-striped-color:var(--text);
+  --bs-table-striped-bg:var(--surface-2);
+  --bs-table-hover-color:var(--text);
+  --bs-table-hover-bg:var(--surface-3);
+  --bs-table-border-color:var(--border);
+}
+#external-provider-forecasts table > :not(caption) > * > *{
+  color:var(--text) !important;
+  background-color:var(--bs-table-bg);
+  border-color:var(--border);
+}
+#external-provider-forecasts table.table-striped > tbody > tr:nth-of-type(odd) > *{
+  color:var(--text) !important;
+  background-color:var(--surface-2) !important;
+}
+#external-provider-forecasts table tbody td{
+  color:var(--text) !important;
+}
+#external-provider-forecasts .nav-tabs{
+  border-bottom-color:var(--border);
+}
+#external-provider-forecasts .nav-tabs .nav-link{
+  color:var(--muted);
+  background:transparent;
+  border-color:transparent;
+}
+#external-provider-forecasts .nav-tabs .nav-link:hover{
+  color:var(--text);
+  border-color:var(--border) var(--border) transparent;
+}
+#external-provider-forecasts .nav-tabs .nav-link.active{
+  color:var(--text);
+  background:var(--surface-1);
+  border-color:var(--border) var(--border) var(--surface-1);
+}
+
+/* Theme attribute is the dashboard's saved theme setting. */
+html[data-theme="dark"] #external-provider-forecasts table > :not(caption) > * > *,
+html[data-theme="dark"] #external-provider-forecasts table tbody td,
+html[data-theme="dark"] #external-provider-forecasts .tab-pane,
+html[data-theme="dark"] #external-provider-forecasts .tab-pane strong{
+  color:#e5e7eb !important;
+}
+html[data-theme="dark"] #external-provider-forecasts table > :not(caption) > * > *{
+  background-color:#0f172a;
+  border-color:#334155;
+}
+html[data-theme="dark"] #external-provider-forecasts table.table-striped > tbody > tr:nth-of-type(odd) > *{
+  color:#e5e7eb !important;
+  background-color:#1e293b !important;
+}
+html[data-theme="dark"] #external-provider-forecasts .text-muted{
+  color:#aab6c8 !important;
+}
+html[data-theme="dark"] #external-provider-forecasts .nav-tabs .nav-link{
+  color:#aab6c8;
+}
+html[data-theme="dark"] #external-provider-forecasts .nav-tabs .nav-link.active{
+  color:#f8fafc;
+  background:#0f172a;
+  border-color:#334155 #334155 #0f172a;
+}
 @media(max-width:576px){
   #external-provider-forecasts table{min-width:700px}
   #external-provider-forecasts .provider-table-wrap{max-height:440px}
@@ -3173,6 +3250,7 @@ main > .card:first-child #actions-ai-note{
       </div>
       <div class="small text-muted">
         Source: <a href="https://www.windy.com/" target="_blank" rel="noopener">Windy.com</a>.
+        Forecast data retrieved through the municipal Apps Script endpoint.
         <span id="windy-provider-note"></span>
       </div>
     </div>
@@ -3189,8 +3267,8 @@ main > .card:first-child #actions-ai-note{
       <div class="table-responsive provider-table-wrap">
         <table class="table table-sm table-bordered table-striped align-middle mb-2">
           <thead><tr>
-            <th>Date</th><th>Weather</th><th>Maximum Heat Index (°C)<br>(API value)</th>
-            <th>Peak 1-hour Rain<br>(API value)</th><th>Wind Speed<br>(unit as provided)</th><th>Wind Direction</th>
+            <th>Date</th><th>Weather</th><th>Maximum Heat Index<br>(API value)</th>
+            <th>Peak 1-hour Rain<br>(API value)</th><th>Wind Speed<br>(unit as provided)</th><th>Wind Direction<br>(compass)</th>
           </tr></thead>
           <tbody id="panahon-provider-body"><tr><td colspan="6" class="text-muted">Loading…</td></tr></tbody>
         </table>
@@ -3200,7 +3278,7 @@ main > .card:first-child #actions-ai-note{
         Forecast model: <span id="panahon-model">ATMO</span>.
         Initialization: <span id="panahon-init">—</span>.
         Rain is the highest returned 1-hour value per Manila calendar day, not daily accumulated rainfall.
-        Wind-speed units follow the API metadata.
+        Wind-speed units follow the API metadata; direction is displayed using compass points, not degrees.
       </div>
     </div>
   </div>
@@ -5127,8 +5205,8 @@ function pickSavedWithData(keys, validator){
             const normalized = list.map(r => {
               const sourceName = String(r.station ?? r.name ?? r.stationName ?? r.station_name ?? "").trim();
               const target = WL_TARGETS.find(item =>
-                (item.key === "stonino" && /sto\.?\s*ni(?:n|ñ)o/i.test(sourceName)) ||
-                (item.key === "sanmateo-1" && /san\s*mateo\s*[-–—]?\s*1|banaba|batasan/i.test(sourceName))
+                (item.key === "stonino" && /sto\\.?\\s*ni(?:n|ñ)o/i.test(sourceName)) ||
+                (item.key === "sanmateo-1" && /san\\s*mateo\\s*[-–—]?\\s*1|banaba|batasan/i.test(sourceName))
               );
               if (!target) return null;
 
