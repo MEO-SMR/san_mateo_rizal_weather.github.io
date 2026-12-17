@@ -5127,26 +5127,35 @@ function pickSavedWithData(keys, validator){
 
             const normalized = list.map(r => {
               const sourceName = String(r.station ?? r.name ?? r.stationName ?? r.station_name ?? "").trim();
-              const isStoNino = /sto\.?\s*ni(?:n|ñ)o/i.test(sourceName);
+              const target = WL_TARGETS.find(item =>
+                (item.key === "stonino" && /sto\\.?\\s*ni(?:n|ñ)o/i.test(sourceName)) ||
+                (item.key === "sanmateo-1" && /san\\s*mateo\\s*[-–—]?\\s*1|banaba|batasan/i.test(sourceName))
+              );
+              if (!target) return null;
+
               return {
-                // Normalize the PAGASA station label so it always maps to the dashboard row.
-                station: isStoNino ? "Sto Nino" :
-                  (/san\s*mateo\s*[-–—]?\s*1|banaba|batasan/i.test(sourceName) ? "San Mateo-1" : sourceName),
+                station: target.label,
+                key: target.key,
                 wl: recordNumber(r, ["wl", "waterLevel", "current"]),
                 m30: recordNumber(r, ["m30", "minus30min", "waterLevel30minAgo", "current30minAgo", "current_m30", "wl30min", "thirtyMinutesAgo"]),
                 m1h: recordNumber(r, ["m1h", "minus1hr", "waterLevel1hrAgo", "current1hrAgo", "current_m1h", "wl1hr", "oneHourAgo"]),
                 m2h: recordNumber(r, ["m2h", "minus2hr", "waterLevel2hrAgo", "current2hrAgo", "current_m2h", "wl2hr", "twoHoursAgo"]),
-                alert: recordNumber(r, ["alert"]),
-                alarm: recordNumber(r, ["alarm"]),
-                critical: recordNumber(r, ["critical"])
+                // Warning thresholds are configured locally; they are not included in this API response.
+                alert: target.alert,
+                alarm: target.alarm,
+                critical: target.critical
               };
             }).filter(r =>
-              r.station &&
+              r &&
               Number.isFinite(r.wl) &&
               Number.isFinite(r.alert) &&
               Number.isFinite(r.alarm) &&
               Number.isFinite(r.critical)
             );
+
+            if (!normalized.length) {
+              throw new Error("API response did not contain recognized San Mateo station records with valid current readings");
+            }
 
             const raw = buildWLRawFromJSON(normalized, getWaterLevelSourceTime(data));
             if (!wl_getValid(raw)) throw new Error("No target San Mateo stations in Apps Script response");
