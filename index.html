@@ -7837,7 +7837,7 @@ function updateSanMateoPopup(marker, data){
     (() => {
       const imageModal = document.getElementById('imageModal');
       const modalImage = document.getElementById('modalImage');
-      const fitToggleBtn = document.getElementById('fitToggleBtn');
+      const fitToggleBtn = document.getElementById('btnFit');
       let panzoomInstance;
 
       document.querySelectorAll('[data-bs-toggle="modal"][data-image]').forEach(a=>{
@@ -7850,14 +7850,18 @@ function updateSanMateoPopup(marker, data){
         modalImage.parentElement.addEventListener('wheel', panzoomInstance.zoomWithWheel);
       });
 
-      fitToggleBtn.addEventListener('click', ()=>{
-        if (modalImage.classList.contains('fit-height')) {
-          modalImage.classList.remove('fit-height'); modalImage.classList.add('fit-width'); fitToggleBtn.textContent='Fit';
-        } else {
-          modalImage.classList.remove('fit-width'); modalImage.classList.add('fit-height'); fitToggleBtn.textContent='Fit';
-        }
-        panzoomInstance && panzoomInstance.reset();
-      });
+      if (fitToggleBtn && modalImage) {
+        fitToggleBtn.addEventListener('click', ()=>{
+          if (modalImage.classList.contains('fit-height')) {
+            modalImage.classList.remove('fit-height');
+            modalImage.classList.add('fit-width');
+          } else {
+            modalImage.classList.remove('fit-width');
+            modalImage.classList.add('fit-height');
+          }
+          panzoomInstance && panzoomInstance.reset();
+        });
+      }
     })();
   </script>
 <script>
