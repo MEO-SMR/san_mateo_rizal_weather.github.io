@@ -8132,7 +8132,7 @@ function updateSanMateoPopup(marker, data){
 <script>
 (() => {
   "use strict";
-  const API_URL = "https://script.google.com/macros/s/AKfycbzyQST7dByrwvm8sv-jO_npT_sP25FfGKX7KYnn5LkCg4T_WFoNk2BUyzoGGgJ3ebSZ/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbyCoMjlZZYByJo7zYC935JgYiZdFCzJ60vpxpUyQE6Cs_38laTvDjVTWraCIJAHp0-Z/exec";
   const $ = id => document.getElementById(id);
   const localDateKey = value => {
     const d = new Date(value);
@@ -8339,12 +8339,12 @@ function updateSanMateoPopup(marker, data){
         }
       }
       const condition = pick(day, ["condition", "summary", "description", "phrase", "iconPhrase"]);
-      const min = pick(day, ["tempMin", "temperatureMin", "low", "minTemperature"]);
-      const max = pick(day, ["tempMax", "temperatureMax", "high", "maxTemperature"]);
+      const min = pick(day, ["minTemperature", "tempMin", "temperatureMin", "low"]);
+      const max = pick(day, ["maxTemperature", "tempMax", "temperatureMax", "high"]);
       const feelsMin = pick(day, ["feelsLikeMin", "realFeelMin", "minFeelsLike"]);
       const feelsMax = pick(day, ["feelsLikeMax", "realFeelMax", "maxFeelsLike"]);
       const pop = pick(day, ["precipitationProbability", "precipitationChance", "precipChance", "pop"]);
-      const rain = pick(day, ["precipitation", "rain", "precipitationAmount", "rainAmount"]);
+      const rain = pick(day, ["rainfallAmount", "precipitation", "rain", "precipitationAmount", "rainAmount"]);
       const humidity = pick(day, ["humidity", "relativeHumidity"]);
       const wind = pick(day, ["windSpeed", "wind"]);
       const direction = pick(day, ["windDirection", "windDirectionCompass", "windDir"]);
